@@ -455,7 +455,7 @@ jobs:
 
       - name: Weekly maintenance
         id: maintenance
-        uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.236 (bundled CLI 2.1.284 is the first that knows claude-sonnet-5-5)
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.236 (bundled CLI 2.1.284 is the first that knows claude-sonnet-5-5)
         timeout-minutes: 25
         env:
           # The agent's `gh`/`git` Bash calls authenticate with this. Precedence:
