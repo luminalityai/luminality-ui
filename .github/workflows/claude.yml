@@ -52,9 +52,14 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Set up verified Claude Code
+        id: claude_cli
+        uses: luminalityai/.github/.github/actions/setup-claude-code@2cbda98b26123696c6790d86b0b484317bc71f17 # verified Claude 5.6 client
+
       - name: Run Claude Code
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.236 (bundled CLI 2.1.284 is the first that knows claude-sonnet-5-5)
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
+          path_to_claude_code_executable: ${{ steps.claude_cli.outputs.path }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           additional_permissions: |
             actions: read
