@@ -1,10 +1,8 @@
 name: Claude Code
 
 # Inlined from the org-shared reusable luminalityai/.github claude-agent.yml.
-# luminality-ui is a PUBLIC repo and GitHub forbids a public repo from consuming
-# reusable workflows stored in the PRIVATE luminalityai/.github; the call
-# resolved as "workflow was not found" and startup-failed. The decision is to
-# keep .github private, so the reusable's logic is embedded here directly.
+# Keep the workflow and verified CLI setup self-contained in this public
+# repository so a visibility change upstream cannot break startup.
 
 on:
   issue_comment:
@@ -54,7 +52,30 @@ jobs:
 
       - name: Set up verified Claude Code
         id: claude_cli
-        uses: luminalityai/.github/.github/actions/setup-claude-code@2cbda98b26123696c6790d86b0b484317bc71f17 # verified Claude 5.6 client
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep the version and both release-manifest checksums together.
+          version=2.1.354
+          case "$RUNNER_OS/$RUNNER_ARCH" in
+            Linux/X64)
+              arch=x64
+              digest=90de4f327e39b750d9592f5c5254b398f43b5dbc6faa91dc688b7006966ed7e5 ;;
+            Linux/ARM64)
+              arch=arm64
+              digest=55193c39ec51dd1c4629b69717761f1ce4ff2fa1f119f8d9d99e5a23c27546ef ;;
+            *) echo "::error::Unsupported Claude runner platform"; exit 1 ;;
+          esac
+          dir=$(mktemp -d "${RUNNER_TEMP:?}/claude-code.XXXXXXXX")
+          cd "$dir"
+          curl --disable --fail --silent --show-error --location --retry 2 \
+            --proto '=https' --proto-redir '=https' --max-time 180 \
+            "https://downloads.claude.ai/claude-code-releases/$version/linux-$arch/claude" \
+            --output claude
+          printf '%s  claude\n' "$digest" | sha256sum --check -
+          chmod 700 claude
+          [[ $(./claude --version) == "$version (Claude Code)" ]]
+          printf 'path=%s/claude\n' "$dir" >> "$GITHUB_OUTPUT"
 
       - name: Run Claude Code
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
