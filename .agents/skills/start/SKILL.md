@@ -17,9 +17,9 @@ This skill uses the `gh` CLI to read and assign issues. If `gh` is unavailable o
 
 This skill sets up local development for GitHub issues. It does **NOT**:
 
-- Merge PRs to main (merging is a human decision)
+- Merge PRs to main (`/ship` continues into `/babysit`, which merges once the gate holds)
 - Delete branches or worktrees automatically
-- Close or complete GitHub issues
+- Close or complete GitHub issues (the PR body does that on merge)
 
 ## Usage
 
