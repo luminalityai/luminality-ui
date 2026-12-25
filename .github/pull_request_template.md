@@ -16,5 +16,5 @@
 <!-- How was this tested? -->
 
 - [ ] `npm test` passes
-- [ ] `npm run typecheck` passes
+- [ ] `npm run check` passes
 - [ ] `npm run lint` passes

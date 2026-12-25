@@ -12,9 +12,9 @@ Finalize changes in the `@luminalityai/ui` design-system package, create a signe
 
 ## Scope
 
-This skill creates and updates PRs, then continues into the `/babysit` phase, which drives them to ready and merges autonomously once the Rule #7 gate holds (see "Hand off to babysit" below). It does **NOT**:
+This skill creates and updates PRs, then continues into the `/babysit` phase, which drives them to ready and merges autonomously once the merge-on-green gate holds (see "Hand off to babysit" below). It does **NOT**:
 
-- Run `gh pr merge` from `/ship` itself. After opening the PR it continues into `/babysit`, which drives it to ready — addressing review findings, fixing CI, rebasing — and **merges it autonomously once the Rule #7 gate holds** (required checks green, mergeable, any required review satisfied). `/babysit` hands off only if a safeguard is missing.
+- Run `gh pr merge` from `/ship` itself. After opening the PR it continues into `/babysit`, which drives it to ready — addressing review findings, fixing CI, rebasing — and **merges it autonomously once the merge-on-green gate holds** (required checks green, mergeable, any required review satisfied). `/babysit` hands off only if a safeguard is missing.
 - Cut a release / bump the package version / push a tag — that flow is documented in `RELEASING.md` (release branch -> release PR -> tag push -> `release.yml` -> `publish.yml`). `/ship` is for the regular PR loop only. If the user asks to "ship a release" or "publish a new version", point them at `RELEASING.md` and stop.
 - Bypass commit signing, lefthook validation, or the worktree-only hook under any circumstance.
 
@@ -47,7 +47,7 @@ esac
 
 # (b) Commit signing key is configured. If unset, surface and STOP — do not
 # bypass with --no-gpg-sign, -c commit.gpgsign=false, or SKIP_SIGNED_COMMITS_HOOK=1.
-# (Workspace CLAUDE.md Critical Rule #5.)
+# (Workspace AGENTS.md, "Worktrees only".)
 SIGNKEY=$(git config --get user.signingkey)
 [ -z "$SIGNKEY" ] && echo "ABORT: user.signingkey unset — signing will fail" && exit 1
 
@@ -162,7 +162,7 @@ If the dts guard fires an **ABORT**, do not push. Read the `verify-dts: FAIL:` l
 
 #### 3f. Whitespace check
 
-`lefthook.yml`'s pre-push runs `.lefthook/whitespace-check.sh` (and `.lefthook/verify-signatures.sh`). `verify-signatures` is already covered by the `-S` signed commit; whitespace is not, and `LEFTHOOK=0` on push (Step 5) suppresses it. Mirror it here so trailing-whitespace / missing-newline issues surface before the push, not only when someone runs with lefthook active:
+`lefthook.yml`'s pre-push runs `.lefthook/whitespace-check.sh` (and `.lefthook/verify-signatures.sh`). Run the whitespace check here too, so trailing-whitespace / missing-newline issues surface before the commit rather than at the push:
 
 ```bash
 .lefthook/whitespace-check.sh
@@ -210,10 +210,10 @@ Conventional Commits is the established style for this repo (recent merged PRs a
 ### 5. Push
 
 ```bash
-LEFTHOOK=0 git push -u origin HEAD
+git push -u origin HEAD
 ```
 
-`LEFTHOOK=0` is required workspace-wide (Critical Rule #4) because lefthook's pre-push runs the full suite (lint, format, knip, typecheck, test, build) — we already ran those in step 3. **Do not** set any other bypass flags (`--no-verify`, `SKIP_SIGNED_COMMITS_HOOK`, etc).
+Push with the hooks on. Lefthook's pre-push runs the suite from step 3 again, so allow time for it. **Never** set `LEFTHOOK=0` or any other bypass (`--no-verify`, `SKIP_SIGNED_COMMITS_HOOK`, etc) when shipping: the workspace rules allow `LEFTHOOK=0` only for routine git such as pulls and branch deletes.
 
 If a force-push is genuinely needed (rebase landed during the session), use `--force-with-lease`, never `--force`.
 
@@ -232,7 +232,7 @@ gh pr create --title "<type>(<scope>): <summary matching commit>" --body "$(cat 
 
 ## Related issue
 
-Tracks luminalityai/delivery-ops#NN
+Closes luminalityai/delivery-ops#NN
 
 ## Test Plan
 
@@ -245,7 +245,7 @@ EOF
 )"
 ```
 
-`Tracks` (not `Closes`/`Resolves`) is intentional: the PR is in `luminality-ui` but the issue lives in `delivery-ops`, and a delivery-ops planning issue may span multiple PRs — so it is closed **manually by a human** after merge, not auto-closed. Drop the line if no issue number is available.
+Use `Closes` only when this PR finishes the issue: the full `luminalityai/delivery-ops#NN` form closes it on merge, even across repos. If the PR does part of the work, write `Advances luminalityai/delivery-ops#NN` instead and leave a comment on the issue saying what shipped and what remains. A bare `#NN` points at this repo. Drop the line if no issue number is available.
 
 **Do not** add `--reviewer` flags or assign anyone unless the user asks — review routing is owned by humans.
 
@@ -262,7 +262,7 @@ Read `~/Workspace/luminalityai/.claude/skills/babysit/SKILL.md` and follow its
 loop **inline**: read PR state → address review findings → fix failing CI →
 rebase if behind → re-validate (re-running this skill's own validation steps) →
 amend the single commit and `--force-with-lease` → iterate to the ready gate.
-`/babysit` owns what happens at the gate (merge once the Rule #7 bar holds, or
+`/babysit` owns what happens at the gate (merge once the merge-on-green gate holds, or
 hand off if a safeguard is missing); the staging deploy-watch + health probe is
 `/land`. Do **not** re-invoke `/ship` or `/babysit` via the Skill tool — read
 the file and apply it inline.
@@ -277,11 +277,11 @@ After completing the workflow, report:
 1. Commit hash and one-line subject
 2. PR URL
 3. Whether the dts guard fired any warnings
-4. Note: the linked `delivery-ops` issue is tracked, not auto-closed — close it manually after merge
+4. The linked `delivery-ops` issue: after merge, check that `Closes` closed it, or say what remains if the PR only advances it
 5. **Babysit outcome**, one of:
    - **Merged** — the ready gate held (required checks green, approved or no
      review required, `mergeable == MERGEABLE`, not a draft), so the `/babysit`
-     phase merged it autonomously (Critical Rule #7). Report the merge.
+     phase merged it autonomously. Report the merge.
    - **Blocked / awaiting user** — a stop condition tripped or the PR is
      awaiting review/CI; summarize what's outstanding and what the user needs to
      decide or do next.
@@ -289,17 +289,17 @@ After completing the workflow, report:
 
 ## Error Handling
 
-| Error                                     | Action                                                                                 |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| Not in a worktree                         | Abort. Ask user to `/worktree` first.                                                  |
-| `user.signingkey` unset / signing fails   | Surface error, stop. Never bypass.                                                     |
-| `node_modules` missing                    | Run `npm ci` (allowed) before retrying validation.                                     |
-| Branch behind `origin/main`               | Rebase (`git rebase origin/main`), re-run pre-flight.                                  |
-| Knip flags new dead code                  | Fix it in the same commit.                                                             |
-| dts guard ABORT                           | Investigate `vite-plugin-dts` output, fix re-exports, rebuild. Never weaken the check. |
-| Lefthook still fires despite `LEFTHOOK=0` | Stop — env may not be propagating; surface to user.                                    |
-| PR already exists (OPEN)                  | Update its body if needed, return URL.                                                 |
-| `gh pr create` fails                      | Run `gh pr view` to check if a PR exists; otherwise surface error.                     |
+| Error                                   | Action                                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| Not in a worktree                       | Abort. Ask user to `/worktree` first.                                                  |
+| `user.signingkey` unset / signing fails | Surface error, stop. Never bypass.                                                     |
+| `node_modules` missing                  | Run `npm ci` (allowed) before retrying validation.                                     |
+| Branch behind `origin/main`             | Rebase (`git rebase origin/main`), re-run pre-flight.                                  |
+| Knip flags new dead code                | Fix it in the same commit.                                                             |
+| dts guard ABORT                         | Investigate `vite-plugin-dts` output, fix re-exports, rebuild. Never weaken the check. |
+| A pre-push hook fails                   | Fix the cause and push again. Never skip the hook.                                     |
+| PR already exists (OPEN)                | Update its body if needed, return URL.                                                 |
+| `gh pr create` fails                    | Run `gh pr view` to check if a PR exists; otherwise surface error.                     |
 
 ## Flags Reference
 
