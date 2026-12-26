@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The package no longer advertises a bug tracker that cannot take reports.** `bugs` in `package.json` pointed at this repository's issues, which are disabled. The field is removed.
+- **The package no longer advertises a bug tracker that cannot take reports.** `bugs` in `package.json` pointed at this repository's issues, which are disabled. It is now an empty object: npm publish adds the same address back from `repository` when the field is simply left out.
 - **Published types are one rolled-up `dist/index.d.ts` again.** `rollupTypes: true` was silently ignored by `vite-plugin-dts` 5 (the option is now `bundleTypes` and needs `@microsoft/api-extractor`), so 0.9.0 and 0.10.0 shipped a 345-byte `export *` barrel plus one `.d.ts` per module. Types still resolved for consumers; the tarball now carries a single self-contained declaration file (same 110 exports) and no per-module `.d.ts`. The JS output stays per-module, so tree-shaking is unchanged. (luminalityai/delivery-ops#441)
 
 ### Changed
