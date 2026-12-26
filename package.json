@@ -21,7 +21,6 @@
     "dist"
   ],
   "homepage": "https://github.com/luminalityai/luminality-ui",
-  "bugs": "https://github.com/luminalityai/luminality-ui/issues",
   "repository": {
     "type": "git",
     "url": "https://github.com/luminalityai/luminality-ui.git"
