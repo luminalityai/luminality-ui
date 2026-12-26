@@ -31,6 +31,20 @@ Import the stylesheet in your CSS:
 @import "@luminalityai/ui/styles/index.css";
 ```
 
+## Development setup
+
+CI uses Node.js 24 (`package.json` accepts 20 or later). Install the locked dependencies:
+
+```bash
+npm ci
+```
+
+The Storybook story tests (`npm run test:storybook`) also need a Playwright browser. CI installs it with:
+
+```bash
+npx playwright install --with-deps chromium
+```
+
 ## Scripts
 
 See the `scripts` block in [`package.json`](./package.json) for the authoritative list. The most common ones:
