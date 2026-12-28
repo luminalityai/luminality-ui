@@ -100,7 +100,7 @@ If unavailable, warn and continue without linking.
 
 ### 3. Validate Before Commit
 
-Run the same checks `lefthook.yml` enforces on pre-push, **in this order**, so problems surface before the squashed commit lands. **Never skip validation.** If a check cannot run (tool missing, network issue), stop and ask the user — never push unvalidated code.
+Run the checks below (pre-push enforces all but the tests and the build, which CI's required `Build` job enforces), **in this order**, so problems surface before the squashed commit lands. **Never skip validation.** If a check cannot run (tool missing, network issue), stop and ask the user — never push unvalidated code.
 
 Skip section 3 entirely **only** if the diff is exclusively `*.md` / docs (no `src/`, no `package.json`, no config).
 
@@ -213,7 +213,7 @@ Conventional Commits is the established style for this repo (recent merged PRs a
 git push -u origin HEAD
 ```
 
-Push with the hooks on. Lefthook's pre-push runs the suite from step 3 again, so allow time for it. **Never** set `LEFTHOOK=0` or any other bypass (`--no-verify`, `SKIP_SIGNED_COMMITS_HOOK`, etc) when shipping: the workspace rules allow `LEFTHOOK=0` only for routine git such as pulls and branch deletes.
+Push with the hooks on. Lefthook's pre-push runs the lint, format, knip, typecheck, whitespace and signature checks again; tests and the build are left to CI. **Never** set `LEFTHOOK=0` or any other bypass (`--no-verify`, `SKIP_SIGNED_COMMITS_HOOK`, etc) when shipping: the workspace rules allow `LEFTHOOK=0` only for routine git such as pulls and branch deletes.
 
 If a force-push is genuinely needed (rebase landed during the session), use `--force-with-lease`, never `--force`.
 
