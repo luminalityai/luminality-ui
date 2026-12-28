@@ -110,6 +110,8 @@ CI runs on every PR and push to `main` via GitHub Actions (`.github/workflows/ci
 
 All steps must pass before merge.
 
+The pre-push hook repeats lint, format check, knip and typecheck, beside the whitespace and signature checks. It does not run the tests or the build: this job does, so run what covers your change before you push.
+
 ## Publishing
 
 Published to the public npm registry (registry.npmjs.org) via `.github/workflows/publish.yml`. Version is managed manually in `package.json`.
